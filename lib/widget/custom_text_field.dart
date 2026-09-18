@@ -6,12 +6,14 @@ class CustomTextField extends StatefulWidget {
   final String hint;
   final bool isPassword;
   final TextEditingController controller;
+  final String? errorText;
 
   const CustomTextField({
     super.key,
     required this.hint,
     required this.controller,
     this.isPassword = false,
+    this.errorText,
   });
 
   @override
@@ -24,40 +26,56 @@ class _CustomTextFieldState extends State<CustomTextField> {
   @override
   void initState() {
     super.initState();
-    _obscureText = widget.isPassword; // starts hidden, only if it's a password field
+    _obscureText = widget.isPassword;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.inputBorder.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.inputBorder),
-      ),
-      child: TextField(
-        controller: widget.controller,
-        obscureText: _obscureText,
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          hintStyle: AppTextStyles.inputLabel.copyWith(
-            color: AppColors.white.withValues(alpha: 0.52),
+    final hasError = widget.errorText != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.inputBorder.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: hasError ? Colors.red : AppColors.inputBorder,
+              width: hasError ? 1.5 : 1,
+            ),
           ),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          suffixIcon: widget.isPassword
-              ? IconButton(
-                  icon: Icon(
-                    _obscureText ? Icons.visibility_off : Icons.visibility,
-                    color: AppColors.inputBorder,
-                  ),
-                  onPressed: () {
-                    setState(() => _obscureText = !_obscureText);
-                  },
-                )
-              : null,
+          child: TextField(
+            controller: widget.controller,
+            obscureText: _obscureText,
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              hintStyle: AppTextStyles.inputLabel.copyWith(
+                color: AppColors.white.withValues(alpha: 0.52),
+              ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              suffixIcon: widget.isPassword
+                  ? IconButton(
+                      icon: Icon(
+                        _obscureText ? Icons.visibility_off : Icons.visibility,
+                        color: AppColors.inputBorder,
+                      ),
+                      onPressed: () => setState(() => _obscureText = !_obscureText),
+                    )
+                  : null,
+            ),
+          ),
         ),
-      ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(left: 20, top: 4),
+            child: Text(
+              widget.errorText!,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
+      ],
     );
   }
 }

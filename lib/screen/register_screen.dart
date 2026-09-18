@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:grey_food_app/blocs/auth/auth_service.dart';
+import 'package:grey_food_app/screen/login_screen.dart';
 import 'package:grey_food_app/utilities/theme.dart';
+import 'package:grey_food_app/widget/app_error_dialog.dart';
 import 'package:grey_food_app/widget/app_logo.dart';
 import 'package:grey_food_app/widget/custom_text_field.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
@@ -20,6 +22,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _authService = AuthService();
   String _fullPhoneNumber = '';
   bool _isLoading = false;
+  String? _confirmPasswordError;
+
+  @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(_validatePasswordMatch);
+    _confirmPasswordController.addListener(_validatePasswordMatch);
+  }
+
+  void _validatePasswordMatch() {
+    if (_confirmPasswordController.text.isEmpty) {
+      setState(() => _confirmPasswordError = null);
+      return;
+    }
+    setState(() {
+      _confirmPasswordError = _passwordController.text == _confirmPasswordController.text
+          ? null
+          : 'Passwords do not match';
+    });
+  }
+
 
   @override
   void dispose() {
@@ -36,6 +59,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill in all fields')),
       );
+      return;
+    }
+
+    if (_confirmPasswordError != null || _passwordController.text != _confirmPasswordController.text) {
       return;
     }
 
@@ -72,8 +99,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } on Exception catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_getErrorMessage(e))),
+      showAppErrorDialog(
+        context,
+        title: 'Registration Error',
+        message: _getErrorMessage(e),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -169,12 +198,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   hint: 'Confirm Password',
                   isPassword: true,
                   controller: _confirmPasswordController,
+                  errorText: _confirmPasswordError,
                 ),
                 const SizedBox(height: 12),
 
                 Center(
                   child: TextButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LoginScreen(),
+                        ),
+                      );
+                    },
                     child: RichText(
                       text: TextSpan(
                         style: AppTextStyles.authLinkText,

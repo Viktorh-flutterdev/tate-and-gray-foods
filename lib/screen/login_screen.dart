@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:grey_food_app/blocs/auth/auth_service.dart';
+import 'package:grey_food_app/screen/register_screen.dart';
 import 'package:grey_food_app/utilities/theme.dart';
-import 'package:grey_food_app/widget/auth_logo.dart';
+import 'package:grey_food_app/widget/app_error_dialog.dart';
+import 'package:grey_food_app/widget/app_logo.dart';
 import 'package:grey_food_app/widget/custom_text_field.dart';
+import 'home_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -13,12 +18,64 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _authService = AuthService();
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill in both fields')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      await _authService.signIn(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    } on Exception catch (e) {
+      if (!mounted) return;
+      showAppErrorDialog(
+        context,
+        title: 'Login failed',
+        message: _getErrorMessage(e),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  String _getErrorMessage(Exception e) {
+    final message = e.toString();
+    if (message.contains('user-not-found') ||
+        message.contains('wrong-password') ||
+        message.contains('invalid-credential')) {
+      return 'Incorrect email or password';
+    }
+    if (message.contains('invalid-email')) {
+      return 'That email address looks invalid';
+    }
+    if (message.contains('network-request-failed')) {
+      return 'Check your internet connection';
+    }
+    return 'Something went wrong. Please try again';
   }
 
   @override
@@ -42,65 +99,80 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 20),
 
-                // Logo row (reused from splash, minus animation)
-               const AuthLogo(),
+                AppLogo(
+                  foodsBorderColor: AppColors.authDarkText,
+                  foodsTextStyle: AppTextStyles.authFoodsTag,
+                ),
 
                 const Spacer(),
 
-                // "LOGIN" heading, centered
                 Center(child: Text('LOGIN', style: AppTextStyles.authHeading)),
 
                 const SizedBox(height: 32),
 
-                // Email/phone field
-                CustomTextField(
-                  hint: 'Email',
-                  controller: _emailController,
-                ),
+                CustomTextField(hint: 'Email', controller: _emailController),
                 const SizedBox(height: 16),
+
                 CustomTextField(
                   hint: 'Password',
                   isPassword: true,
                   controller: _passwordController,
                 ),
-                const SizedBox(height: 12),
 
-                // Sign up link
-                              Center(
-                child: TextButton(
-                  onPressed: () {
-                    // later: Navigator.push to SignupScreen
-                  },
-                  child: RichText(
-                    text: TextSpan(
-                      style: AppTextStyles.authLinkText,
-                      children: const [
-                        TextSpan(text: "Don't have an account? "),
-                        TextSpan(
-                          text: 'sign up here!',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
+                Align(
+                  alignment: Alignment.center,
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const ForgotPasswordScreen()),
+                      );
+                    },
+                    child: Text('Forgot password?', style: AppTextStyles.authLinkText),
+                  ),
+                ),
+
+                Center(
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                      );
+                    },
+                    child: RichText(
+                      text: TextSpan(
+                        style: AppTextStyles.authLinkText,
+                        children: const [
+                          TextSpan(text: "Don't have an account? "),
+                          TextSpan(
+                            text: 'sign up here!',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
-                // Login button
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : _handleLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.inputBorder,
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                     ),
-                    child: Text('Login', style: AppTextStyles.authButton),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(color: AppColors.white, strokeWidth: 2),
+                          )
+                        : Text('Login', style: AppTextStyles.authButton),
                   ),
                 ),
 
@@ -113,25 +185,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-
-//   Widget _buildInputField({required String hint, bool isPassword = false}) {
-//     return Container(
-//       decoration: BoxDecoration(
-//         color: AppColors.inputBorder.withValues(alpha: 0.15),
-//         borderRadius: BorderRadius.circular(20),
-//         border: Border.all(color: AppColors.inputBorder),
-//       ),
-//       child: TextField(
-//         obscureText: isPassword,
-//         decoration: InputDecoration(
-//           hintText: hint,
-//           hintStyle: AppTextStyles.inputLabel.copyWith(
-//             color: AppColors.white.withValues(alpha: 0.52),
-//           ),
-//           border: InputBorder.none,
-//           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-//         ),
-//       ),
-//     );
-//   }
-// }

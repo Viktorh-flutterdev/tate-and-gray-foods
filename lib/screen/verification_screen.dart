@@ -163,6 +163,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     selectedColor: AppColors.primaryPurple,
                   ),
                   onChanged: (value) {},
+                  onCompleted: (value) {
+                    _handleVerify();
+                  },
                 ),
 
                 const SizedBox(height: 16),
