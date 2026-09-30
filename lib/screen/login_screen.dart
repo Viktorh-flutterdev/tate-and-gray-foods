@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:grey_food_app/blocs/auth/auth_bloc.dart';
+import 'package:grey_food_app/blocs/auth/auth_event.dart';
 import 'package:grey_food_app/blocs/auth/auth_service.dart';
+import 'package:grey_food_app/blocs/auth/biometric_service.dart';
 import 'package:grey_food_app/screen/register_screen.dart';
 import 'package:grey_food_app/utilities/theme.dart';
 import 'package:grey_food_app/widget/app_error_dialog.dart';
 import 'package:grey_food_app/widget/app_logo.dart';
 import 'package:grey_food_app/widget/custom_text_field.dart';
-import 'home_screen.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -39,17 +42,53 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await _authService.signIn(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+  await _authService.signIn(
+    email: _emailController.text.trim(),
+    password: _passwordController.text,
+  );
+
+  if (!mounted) return;
+
+  final biometricService = BiometricService();
+  final alreadyEnabled = await biometricService.isEnabled();
+  final alreadyAsked = await biometricService.hasAskedBefore();
+  final supported = await biometricService.isDeviceSupported();
+
+  if (!alreadyEnabled && !alreadyAsked && supported) {
+    if (!mounted) return;
+    final wantsToEnable = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Enable quick login?', style: AppTextStyles.authHeading.copyWith(fontSize: 20)),
+        content: Text(
+          'Use your fingerprint, Face ID, or device PIN to log in faster next time.',
+          style: AppTextStyles.authLinkText,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('Not now', style: AppTextStyles.authLinkText),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text('Enable', style: AppTextStyles.authLinkText.copyWith(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+
+    if (wantsToEnable == true) {
+      final success = await biometricService.authenticate();
+      if (success) await biometricService.setEnabled(true);
+    }
+    await biometricService.markAsked();
+  }
 
       if (!mounted) return;
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
-      );
+      context.read<AuthBloc>().add(LoggedIn());
     } on Exception catch (e) {
       if (!mounted) return;
       showAppErrorDialog(
@@ -135,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Center(
                   child: TextButton(
                     onPressed: () {
-                      Navigator.pushReplacement(
+                      Navigator.push(
                         context,
                         MaterialPageRoute(builder: (context) => const RegisterScreen()),
                       );

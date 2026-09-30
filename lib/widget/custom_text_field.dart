@@ -7,13 +7,15 @@ class CustomTextField extends StatefulWidget {
   final bool isPassword;
   final TextEditingController controller;
   final String? errorText;
+  final TextInputType keyboardType;
 
   const CustomTextField({
     super.key,
     required this.hint,
     required this.controller,
     this.isPassword = false,
-    this.errorText,
+    this.errorText, 
+    this.keyboardType = TextInputType.text,
   });
 
   @override
@@ -48,6 +50,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           child: TextField(
             controller: widget.controller,
             obscureText: _obscureText,
+            keyboardType: widget.keyboardType,
             decoration: InputDecoration(
               hintText: widget.hint,
               hintStyle: AppTextStyles.inputLabel.copyWith(

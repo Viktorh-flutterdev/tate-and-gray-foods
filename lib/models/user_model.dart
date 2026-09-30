@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AppUser {
   final String uid;
+  final String name;
   final String email;
   final String phoneNumber;
   final double balance;
@@ -14,12 +15,14 @@ class AppUser {
     required this.phoneNumber,
     required this.balance,
     required this.isVerified,
-    required this.createdAt,
+    required this.createdAt, 
+    required this.name,
   });
 
   // Converts this object INTO a format Firestore can store
   Map<String, dynamic> toMap() {
     return {
+      'name': name,
       'email': email,
       'phoneNumber': phoneNumber,
       'balance': balance,
@@ -32,6 +35,7 @@ class AppUser {
   factory AppUser.fromMap(String uid, Map<String, dynamic> map) {
     return AppUser(
       uid: uid,
+      name: map['name'] ?? '',
       email: map['email'] ?? '',
       phoneNumber: map['phoneNumber'] ?? '',
       balance: (map['balance'] ?? 0).toDouble(),

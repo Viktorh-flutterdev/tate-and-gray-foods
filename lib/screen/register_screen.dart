@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:grey_food_app/blocs/auth/auth_bloc.dart';
+import 'package:grey_food_app/blocs/auth/auth_event.dart';
 import 'package:grey_food_app/blocs/auth/auth_service.dart';
 import 'package:grey_food_app/screen/login_screen.dart';
 import 'package:grey_food_app/utilities/theme.dart';
@@ -6,7 +9,6 @@ import 'package:grey_food_app/widget/app_error_dialog.dart';
 import 'package:grey_food_app/widget/app_logo.dart';
 import 'package:grey_food_app/widget/custom_text_field.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
-import 'verification_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -16,6 +18,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -43,9 +46,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
   }
 
-
   @override
   void dispose() {
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -53,7 +56,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleSignUp() async {
-    if (_emailController.text.isEmpty ||
+    if (_nameController.text.isEmpty ||
+        _emailController.text.isEmpty ||
         _passwordController.text.isEmpty ||
         _fullPhoneNumber.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -63,13 +67,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     if (_confirmPasswordError != null || _passwordController.text != _confirmPasswordController.text) {
-      return;
-    }
-
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Passwords do not match')),
-      );
       return;
     }
 
@@ -84,6 +81,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     try {
       await _authService.signUp(
+        name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
         phoneNumber: _fullPhoneNumber,
@@ -91,12 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => VerificationScreen(email: _emailController.text.trim()),
-        ),
-      );
+      context.read<AuthBloc>().add(SignedUp(_emailController.text.trim()));
     } on Exception catch (e) {
       if (!mounted) return;
       showAppErrorDialog(
@@ -158,6 +151,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 28),
 
+                CustomTextField(hint: 'Full Name', controller: _nameController),
+                const SizedBox(height: 16),
+
                 CustomTextField(hint: 'Email', controller: _emailController),
                 const SizedBox(height: 16),
 
@@ -205,11 +201,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Center(
                   child: TextButton(
                     onPressed: () {
-                      Navigator.pushReplacement(
+                      Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginScreen(),
-                        ),
+                        MaterialPageRoute(builder: (context) => const LoginScreen()),
                       );
                     },
                     child: RichText(

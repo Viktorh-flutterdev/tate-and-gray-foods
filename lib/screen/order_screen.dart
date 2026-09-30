@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:grey_food_app/utilities/theme.dart';
-import 'package:grey_food_app/widget/bottom_nav_bar.dart';
+// import 'package:grey_food_app/widget/bottom_nav_bar.dart';
 
 class OrderHistoryScreen extends StatelessWidget {
   const OrderHistoryScreen({super.key});
@@ -67,10 +67,6 @@ class OrderHistoryScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
-      bottomNavigationBar: CustomBottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
       ),
     );
   }

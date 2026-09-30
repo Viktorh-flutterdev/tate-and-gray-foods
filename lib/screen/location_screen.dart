@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:grey_food_app/utilities/theme.dart';
-import 'package:grey_food_app/widget/bottom_nav_bar.dart';
+// import 'package:grey_food_app/widget/bottom_nav_bar.dart';
 import '../models/restaurant_model.dart';
 
 class NearbyScreen extends StatefulWidget {
@@ -161,7 +161,6 @@ class _NearbyScreenState extends State<NearbyScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: CustomBottomNavBar(currentIndex: 1, onTap: (index) {}),
     );
   }
 

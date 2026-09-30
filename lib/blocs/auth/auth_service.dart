@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:grey_food_app/models/transaction_model.dart';
 import 'package:grey_food_app/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -11,9 +12,20 @@ class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  Stream<AppUser?> getUserStream() {
+  final uid = _auth.currentUser?.uid;
+  if (uid == null) return Stream.value(null);
+
+  return _firestore.collection('users').doc(uid).snapshots().map((doc) {
+    if (!doc.exists) return null;
+    return AppUser.fromMap(doc.id, doc.data()!);
+  });
+}
+
   User? get currentUser => _auth.currentUser;
 
   Future<void> signUp({
+    required String name,
     required String email,
     required String password,
     required String phoneNumber,
@@ -28,7 +40,7 @@ class AuthService {
 
     // Step 2: write their profile to Firestore
     // Wrapped separately so we can tell WHICH step failed if something breaks
-    await _createUserProfile(uid: uid, email: email, phoneNumber: phoneNumber);
+    await _createUserProfile(uid: uid, email: email, phoneNumber: phoneNumber, name: name);
 
     // Step 3: kick off verification — both paths
     await credential.user!.sendEmailVerification(); // real link
@@ -37,20 +49,22 @@ class AuthService {
 
   Future<void> _createUserProfile({
     required String uid,
+    required String name,
     required String email,
     required String phoneNumber,
   }) async {
     final user = AppUser(
       uid: uid,
+      name: name,
       email: email,
       phoneNumber: phoneNumber,
-      balance: 5000, // starting simulated balance
+      balance: 5000,
       isVerified: false,
       createdAt: DateTime.now(),
     );
 
-    await _firestore.collection('users').doc(uid).set(user.toMap());
-  }
+  await _firestore.collection('users').doc(uid).set(user.toMap());
+}
 
   Future<void> _generateAndStoreOtp({required String uid, required String email}) async {
     final otp = (100000 + Random().nextInt(900000)).toString(); // 6-digit code
@@ -87,6 +101,7 @@ class AuthService {
         uid: user.uid,
         email: user.email ?? '',
         phoneNumber: '',
+        name: '',
       );
     }
   }
@@ -207,5 +222,47 @@ Future<bool> checkEmailVerified() async {
   }
   return false;
 }
+
+Future<void> updateName(String name) async {
+  final user = _auth.currentUser;
+  if (user == null) return;
+  await _firestore.collection('users').doc(user.uid).update({'name': name});
+}
+
+Future<void> addMoney({required double amount, required String description}) async {
+  final user = _auth.currentUser;
+  if (user == null) throw Exception('Not logged in');
+
+  final userRef = _firestore.collection('users').doc(user.uid);
+  final transactionRef = _firestore.collection('transactions').doc();
+
+  await _firestore.runTransaction((txn) async {
+    final snapshot = await txn.get(userRef);
+    final currentBalance = (snapshot.data()?['balance'] ?? 0).toDouble();
+
+    txn.update(userRef, {'balance': currentBalance + amount});
+    txn.set(transactionRef, {
+      'userId': user.uid,
+      'type': 'credit',
+      'amount': amount,
+      'description': description,
+      'createdAt': DateTime.now(),
+    });
+  });
+}
+
+Stream<List<AppTransaction>> getTransactionsStream() {
+  final uid = _auth.currentUser?.uid;
+  if (uid == null) return Stream.value([]);
+
+  return _firestore
+      .collection('transactions')
+      .where('userId', isEqualTo: uid)
+      .orderBy('createdAt', descending: true)
+      .snapshots()
+      .map((snapshot) =>
+          snapshot.docs.map((doc) => AppTransaction.fromMap(doc.id, doc.data())).toList());
+}
+
 
 }

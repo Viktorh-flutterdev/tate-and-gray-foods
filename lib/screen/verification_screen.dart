@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:grey_food_app/blocs/auth/auth_bloc.dart';
+import 'package:grey_food_app/blocs/auth/auth_event.dart';
 import 'package:grey_food_app/utilities/theme.dart';
 import 'package:grey_food_app/widget/app_logo.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:grey_food_app/blocs/auth/auth_service.dart';
-import 'home_screen.dart';
 
 class VerificationScreen extends StatefulWidget {
   final String email;
@@ -47,20 +49,16 @@ class _VerificationScreenState extends State<VerificationScreen> {
       final isVerified = await _authService.checkEmailVerified();
       if (isVerified && mounted) {
         timer.cancel();
-        _goToHome();
+        _completeVerification();
       }
     });
   }
 
-  void _goToHome() {
-    _resendTimer?.cancel();
-    _pollTimer?.cancel();
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-      (route) => false, // clears Signup + Verification from the stack entirely
-    );
-  }
+  void _completeVerification() {
+  _resendTimer?.cancel();
+  _pollTimer?.cancel();
+  context.read<AuthBloc>().add(Verified());
+}
 
   @override
   void dispose() {
@@ -86,7 +84,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
     setState(() => _isVerifying = false);
 
     if (success) {
-      _goToHome();
+      _completeVerification();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Invalid or expired code')),
