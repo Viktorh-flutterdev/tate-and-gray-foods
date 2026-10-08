@@ -58,7 +58,7 @@ class AuthService {
       name: name,
       email: email,
       phoneNumber: phoneNumber,
-      balance: 5000,
+      balance: 0,
       isVerified: false,
       createdAt: DateTime.now(),
     );
@@ -172,18 +172,35 @@ Future<AuthCheckResult> checkAuthStatus() async {
         : AuthCheckResult.newDevice;
   }
 
-  await ensureProfileExists();
-  await user.reload();
-
-  if (!user.emailVerified) {
-    final doc = await _firestore.collection('users').doc(user.uid).get();
-    final firestoreVerified = doc.data()?['isVerified'] ?? false;
-    if (!firestoreVerified) {
-      return AuthCheckResult.unverified;
-    }
+  try {
+    await ensureProfileExists();
+    await user.reload();
+  } on Exception catch (_) {
+    // Offline or Firebase unreachable: carry on with what's saved on the device.
   }
 
-  return AuthCheckResult.authenticated;
+  if (_auth.currentUser?.emailVerified ?? false) {
+    return AuthCheckResult.authenticated;
+  }
+
+  final verified = await _readVerifiedFlag(user.uid);
+  return verified ? AuthCheckResult.authenticated : AuthCheckResult.unverified;
+}
+
+Future<bool> _readVerifiedFlag(String uid) async {
+  final ref = _firestore.collection('users').doc(uid);
+  try {
+    final doc = await ref.get();
+    return doc.data()?['isVerified'] ?? false;
+  } on Exception catch (_) {
+    // Offline: Firestore keeps a copy on the device, so try that.
+    try {
+      final cached = await ref.get(const GetOptions(source: Source.cache));
+      return cached.data()?['isVerified'] ?? false;
+    } on Exception catch (_) {
+      return false;
+    }
+  }
 }
 
 Future<void> sendPasswordReset(String email) async {

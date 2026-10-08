@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:grey_food_app/blocs/auth/auth_service.dart';
 import 'package:grey_food_app/models/user_model.dart';
 import 'package:grey_food_app/screen/add_money_screen.dart';
+import 'package:grey_food_app/screen/qr_scanner_screen.dart';
 import 'package:grey_food_app/screen/transaction_history_screen.dart';
 import 'package:grey_food_app/utilities/theme.dart';
 import 'package:grey_food_app/widget/app_logo.dart';
@@ -57,7 +58,10 @@ class HomeScreen extends StatelessWidget {
                         IconButton(
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
-                          onPressed: () {},
+                           onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => const QrScannerScreen()),
+                              ),
                           icon: Icon(Icons.qr_code_scanner, color: AppColors.white, size: 22),
                         ),
                         const SizedBox(width: 16),
@@ -80,72 +84,83 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
 
-          Expanded(
-            child: SafeArea(
-              top: false,
-              child: StreamBuilder<AppUser?>(
-                stream: AuthService().getUserStream(),
-                builder: (context, snapshot) {
-                  final balance = snapshot.data?.balance ?? 0;
+                Expanded(
+        child: SafeArea(
+          top: false,
+          child: StreamBuilder<AppUser?>(
+            stream: AuthService().getUserStream(),
+            builder: (context, snapshot) {
+              final balance = snapshot.data?.balance ?? 0;
+
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final height = constraints.maxHeight < 560 ? 560.0 : constraints.maxHeight;
 
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildBalanceCard(context, balance),
-                        const SizedBox(height: 16),
-                        Center(child: Text('MENU', style: AppTextStyles.menuHeading.copyWith(fontSize: 24))),
-                        const SizedBox(height: 12),
-                        GridView.count(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 1.3,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          children: _menuItems.map(_buildMenuItem).toList(),
+                    child: SizedBox(
+                      height: height,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildBalanceCard(context, balance),
+                            const SizedBox(height: 16),
+                            Center(child: Text('MENU', style: AppTextStyles.menuHeading.copyWith(fontSize: 24))),
+                            const SizedBox(height: 10),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Expanded(child: _menuRow(_menuItems[0], _menuItems[1])),
+                                  const SizedBox(height: 12),
+                                  Expanded(child: _menuRow(_menuItems[2], _menuItems[3])),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            _buildPromoBanner(context),
+                          ],
                         ),
-                        const SizedBox(height: 16),
-                        _buildPromoBanner(),
-                      ],
+                      ),
                     ),
                   );
                 },
-              ),
-            ),
+              );
+            },
           ),
-        ],
+        ),
       ),
-    );
-  }
-
-  Widget _buildBalanceCard(BuildContext context, double balance) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.primaryPurple,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Available Balance', style: AppTextStyles.cardLabel.copyWith(fontSize: 13)),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text('\$${balance.toStringAsFixed(0)}', style: AppTextStyles.balanceAmount),
-                    const SizedBox(width: 8),
-                    Icon(Icons.visibility_outlined, color: AppColors.white, size: 20),
-                  ],
-                ),
               ],
             ),
-          ),
+          );
+        }
+
+        Widget _buildBalanceCard(BuildContext context, double balance) {
+          return Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.primaryPurple,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Available Balance', style: AppTextStyles.cardLabel.copyWith(fontSize: 13)),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Text('\$${balance.toStringAsFixed(0)}', style: AppTextStyles.balanceAmount),
+                          const SizedBox(width: 8),
+                          Icon(Icons.visibility_outlined, color: AppColors.white, size: 20),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -231,7 +246,18 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPromoBanner() {
+    Widget _menuRow(_MenuItem left, _MenuItem right) {
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(child: _buildMenuItem(left)),
+      const SizedBox(width: 12),
+      Expanded(child: _buildMenuItem(right)),
+    ],
+  );
+}
+
+  Widget _buildPromoBanner(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -260,7 +286,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           ElevatedButton(
-            onPressed: () {},
+            onPressed: () => _showPromoSheet(context),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.deepPurple,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -270,5 +296,65 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _showPromoSheet(BuildContext context) {
+    showModalBottomSheet(
+    context: context,
+    backgroundColor: AppColors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) => Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.lightLavender,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text('Special Deals For You', style: AppTextStyles.authHeading.copyWith(fontSize: 22)),
+          const SizedBox(height: 12),
+          RichText(
+            text: TextSpan(
+              style: AppTextStyles.authLinkText.copyWith(fontSize: 16),
+              children: const [
+                TextSpan(text: 'Get our '),
+                TextSpan(text: 'Grilled chicken', style: TextStyle(fontWeight: FontWeight.bold)),
+                TextSpan(text: ' for as low as \$50.'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Ordering opens soon. We\'ll let you know when this deal is ready to claim.',
+            style: AppTextStyles.filterTabText,
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(sheetContext),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryPurple,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              ),
+              child: Text('Got it', style: AppTextStyles.authButton.copyWith(fontSize: 18)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
   }
 }

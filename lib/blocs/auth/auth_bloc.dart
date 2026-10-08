@@ -16,16 +16,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<LoggedOut>(_onLoggedOut);
   }
 
-  Future<void> _onAppStarted(AppStarted event, Emitter<AuthState> emit) async {
+ Future<void> _onAppStarted(AppStarted event, Emitter<AuthState> emit) async {
+  try {
     final result = await authService.checkAuthStatus();
     emit(await _mapResultToState(result, checkBiometric: true));
+  } catch (_) {
+    emit(Unauthenticated());
   }
+}
 
-  Future<void> _onLoggedIn(LoggedIn event, Emitter<AuthState> emit) async {
-    emit(AuthLoading());
+Future<void> _onLoggedIn(LoggedIn event, Emitter<AuthState> emit) async {
+  emit(AuthLoading());
+  try {
     final result = await authService.checkAuthStatus();
     emit(await _mapResultToState(result, checkBiometric: false));
+  } catch (_) {
+    emit(Unauthenticated());
   }
+}
 
   Future<void> _onSignedUp(SignedUp event, Emitter<AuthState> emit) async {
     await authService.markAccountOnDevice();
