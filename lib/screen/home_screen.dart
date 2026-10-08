@@ -7,6 +7,7 @@ import 'package:grey_food_app/screen/qr_scanner_screen.dart';
 import 'package:grey_food_app/screen/transaction_history_screen.dart';
 import 'package:grey_food_app/utilities/theme.dart';
 import 'package:grey_food_app/widget/app_logo.dart';
+import 'package:grey_food_app/widget/notification_bell.dart';
 
 class _MenuItem {
   final String label;
@@ -65,12 +66,7 @@ class HomeScreen extends StatelessWidget {
                           icon: Icon(Icons.qr_code_scanner, color: AppColors.white, size: 22),
                         ),
                         const SizedBox(width: 16),
-                        IconButton(
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed: () {},
-                          icon: Icon(Icons.notifications_none, color: AppColors.white, size: 22),
-                        ),
+                        const NotificationBell(),
                       ],
                     ),
                     const SizedBox(height: 4),

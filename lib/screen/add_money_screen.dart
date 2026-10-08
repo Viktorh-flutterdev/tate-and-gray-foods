@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:grey_food_app/blocs/auth/auth_service.dart';
+import 'package:grey_food_app/services/notification_service.dart';
 import 'package:grey_food_app/utilities/theme.dart';
 import 'package:grey_food_app/widget/app_error_dialog.dart';
 import 'package:grey_food_app/widget/custom_text_field.dart';
@@ -39,6 +40,10 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
       // Simulated network delay, since there's no real payment gateway behind this
       await Future.delayed(const Duration(seconds: 2));
       await _authService.addMoney(amount: amount, description: 'Wallet top-up');
+      await NotificationService().addNotification(
+  title: 'Wallet funded',
+  body: '\$${amount.toStringAsFixed(0)} was added to your wallet.',
+);
 
       if (!mounted) return;
       await showAppErrorDialog(
